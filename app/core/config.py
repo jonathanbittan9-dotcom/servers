@@ -4,7 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-    database_url: SecretStr  # pyright: ignore(reportCallIssue)
+    database_url: SecretStr
 
 
-settings = Settings()
+# values come from env vars at runtime, which pyright can't see
+settings = Settings()  # pyright: ignore[reportCallIssue]
