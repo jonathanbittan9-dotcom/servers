@@ -1,5 +1,6 @@
-# Local development: the API.
+# Local development: the API and its Postgres database.
 # Start: docker compose up --build    Stop: docker compose down
+# Wipe the database too: docker compose down -v
 
 services:
   api:
@@ -8,8 +9,34 @@ services:
     env_file:
       - path: .env
         required: false # optional for now; it has no required settings yet
+    environment:
+      # Inside Compose, services reach each other by service name ("db"), on the container port.
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/app
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       # Your local code replaces the copy in the image, so saving a file reloads the server.
       - ./app:/srv/app
+    depends_on:
+      db:
+        condition: service_healthy # wait until Postgres accepts connections, not just "started"
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app # local development only; real secrets never go in this file
+      POSTGRES_DB: app
+    ports:
+      # From your laptop: localhost:5436 (5432-5435 are taken by other projects' databases).
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data # data survives "docker compose down"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
