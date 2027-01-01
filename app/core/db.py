@@ -1,5 +1,7 @@
 from collections.abc import Iterator
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -18,3 +20,7 @@ def get_session() -> Iterator[Session]:
     """one database session per request, always closed afterwards"""
     with SessionLocal() as session:
         yield session
+
+
+# Use in endpoints as `session: SessionDep`. Annotated keeps Depends out of the default value.
+SessionDep = Annotated[Session, Depends(get_session)]
